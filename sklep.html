@@ -1,0 +1,318 @@
+﻿
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NOWA ZIEMIA – Sklep internetowy</title>
+
+<style>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: Arial, sans-serif;
+  background: #f6f5f0;
+  color: #26382c;
+}
+
+header {
+  background: #26382c;
+  color: white;
+  padding: 25px 6%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.logo {
+  font-size: 25px;
+  font-weight: bold;
+  letter-spacing: 2px;
+}
+
+button {
+  border: none;
+  padding: 12px 18px;
+  cursor: pointer;
+  background: #26382c;
+  color: white;
+  border-radius: 5px;
+}
+
+.hero {
+  padding: 75px 8%;
+  text-align: center;
+  background: #e8e9df;
+}
+
+.hero h1 {
+  font-size: 42px;
+  margin-bottom: 15px;
+}
+
+.products {
+  padding: 45px 6%;
+}
+
+.products h2 {
+  margin-bottom: 25px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 22px;
+}
+
+.product {
+  background: white;
+  padding: 15px;
+  border-radius: 10px;
+}
+
+.product img {
+  width: 100%;
+  height: 190px;
+  object-fit: cover;
+  border-radius: 7px;
+}
+
+.product h3 {
+  margin: 14px 0 8px;
+}
+
+.price {
+  font-weight: bold;
+  margin: 12px 0;
+}
+
+.cart {
+  margin: 20px 6%;
+  padding: 25px;
+  background: white;
+  border-radius: 10px;
+}
+
+.cart p {
+  margin: 10px 0;
+}
+
+.admin {
+  padding: 35px 6%;
+  background: #e8e9df;
+}
+
+input, select {
+  padding: 12px;
+  margin: 6px 0;
+  width: 100%;
+  border: 1px solid #ccc;
+  border-radius: 5px;
+}
+
+footer {
+  background: #26382c;
+  color: white;
+  text-align: center;
+  padding: 30px;
+}
+
+@media(max-width:600px) {
+  .hero h1 {
+    font-size: 30px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">NOWA ZIEMIA.</div>
+  <button onclick="showCart()">
+    Koszyk (<span id="count">0</span>)
+  </button>
+</header>
+
+<section class="hero">
+  <h1>Odkryj coś nowego.</h1>
+  <p>Wszystko, czego potrzebujesz. W jednym miejscu.</p>
+</section>
+
+<section class="products">
+  <h2>Nasze produkty</h2>
+  <div class="grid" id="products"></div>
+</section>
+
+<section class="cart" id="cart">
+  <h2>Twój koszyk</h2>
+  <div id="cartItems">Koszyk jest pusty.</div>
+  <h3>Razem: <span id="total">0.00</span> zł</h3>
+  <br>
+  <input id="blik" maxlength="6"
+    placeholder="Testowy kod BLIK (6 cyfr)">
+  <button onclick="checkout()">Zamawiam – DEMO</button>
+</section>
+
+<section class="admin">
+  <h2>Panel właściciela</h2>
+  <br>
+  <input id="newName" placeholder="Nazwa produktu">
+  <input id="newPrice" type="number"
+    placeholder="Cena produktu">
+  <select id="newCategory">
+    <option>Dom</option>
+    <option>Moda</option>
+    <option>Elektronika</option>
+    <option>Uroda</option>
+    <option>Inne</option>
+  </select>
+  <button onclick="addProduct()">Dodaj produkt</button>
+</section>
+
+<footer>
+  <h2>NOWA ZIEMIA.</h2>
+  <p>Minimalizm. Wygoda. Dobry wybór.</p>
+  <p>© 2026 Nowa Ziemia</p>
+</footer>
+
+<script>
+let products = JSON.parse(
+  localStorage.getItem("products")
+) || [
+  {id:1, name:"Lampka minimalistyczna",
+   price:89.99, category:"Dom",
+   image:"https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=500"},
+  {id:2, name:"Słuchawki bezprzewodowe",
+   price:149.99, category:"Elektronika",
+   image:"https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=500"},
+  {id:3, name:"Torba miejska",
+   price:69.99, category:"Moda",
+   image:"https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=500"},
+  {id:4, name:"Zestaw pielęgnacyjny",
+   price:59.99, category:"Uroda",
+   image:"https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?w=500"}
+];
+
+let cart = [];
+
+function saveProducts() {
+  localStorage.setItem("products", JSON.stringify(products));
+}
+
+function renderProducts() {
+  document.getElementById("products").innerHTML =
+    products.map(p => `
+      <div class="product">
+        <img src="${p.image || 'https://placehold.co/400x300?text=Produkt'}"
+             alt="${p.name}">
+        <h3>${p.name}</h3>
+        <p>${p.category}</p>
+        <p class="price">${p.price.toFixed(2)} zł</p>
+        <button onclick="addToCart(${p.id})">
+          Dodaj do koszyka
+        </button>
+      </div>
+    `).join("");
+}
+
+function addToCart(id) {
+  const product = products.find(p => p.id === id);
+  const item = cart.find(p => p.id === id);
+
+  if (item) item.qty++;
+  else cart.push({...product, qty:1});
+
+  renderCart();
+}
+
+function renderCart() {
+  document.getElementById("count").textContent =
+    cart.reduce((s,p) => s+p.qty, 0);
+
+  document.getElementById("cartItems").innerHTML =
+    cart.length
+      ? cart.map(p => `
+        <p>${p.name} × ${p.qty}
+        – ${(p.price*p.qty).toFixed(2)} zł
+        <button onclick="removeItem(${p.id})">Usuń</button>
+        </p>
+      `).join("")
+      : "Koszyk jest pusty.";
+
+  const total = cart.reduce(
+    (s,p) => s+p.price*p.qty, 0
+  );
+
+  document.getElementById("total").textContent =
+    total.toFixed(2);
+}
+
+function removeItem(id) {
+  cart = cart.filter(p => p.id !== id);
+  renderCart();
+}
+
+function showCart() {
+  document.getElementById("cart").scrollIntoView({
+    behavior:"smooth"
+  });
+}
+
+function addProduct() {
+  const name = document.getElementById("newName").value.trim();
+  const price = Number(document.getElementById("newPrice").value);
+  const category = document.getElementById("newCategory").value;
+
+  if (!name || !Number.isFinite(price) || price <= 0) {
+    alert("Podaj prawidłową nazwę i cenę.");
+    return;
+  }
+
+  products.push({
+    id:Date.now(),
+    name,
+    price,
+    category,
+    image:""
+  });
+
+  saveProducts();
+  renderProducts();
+
+  document.getElementById("newName").value = "";
+  document.getElementById("newPrice").value = "";
+
+  alert("Produkt dodany!");
+}
+
+function checkout() {
+  if (!cart.length) {
+    alert("Koszyk jest pusty.");
+    return;
+  }
+
+  const code = document.getElementById("blik").value;
+
+  if (!/^\d{6}$/.test(code)) {
+    alert("Wpisz 6 testowych cyfr.");
+    return;
+  }
+
+  alert("DEMO: Zamówienie zostało zasymulowane!");
+
+  cart = [];
+  document.getElementById("blik").value = "";
+  renderCart();
+}
+
+renderProducts();
+renderCart();
+</script>
+
+</body>
+</html>
